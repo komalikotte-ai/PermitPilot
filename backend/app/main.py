@@ -128,10 +128,10 @@ def add_comment(record_id: int, payload: CommentCreate, db: Session = Depends(ge
     return {"id":row.id,"record_id":row.record_id,"author":row.author,"body":row.body,"created_at":row.created_at.isoformat()}
 
 @app.get("/api/records/{record_id}/timeline")
-def record_timeline(record_id: int, db: Session = Depends(get_db)):
+def record_timeline(record_id: int, limit: int = Query(50, ge=1, le=200), offset: int = Query(0, ge=0), db: Session = Depends(get_db)):
     if not db.get(Record, record_id):
         raise HTTPException(404, "Record not found")
-    rows = db.scalars(select(Activity).where(Activity.record_id == record_id).order_by(desc(Activity.created_at))).all()
+    rows = db.scalars(select(Activity).where(Activity.record_id == record_id).order_by(desc(Activity.created_at), desc(Activity.id)).limit(limit).offset(offset)).all()
     return [{"id":x.id,"actor":x.actor,"action":x.action,"details":x.details,"created_at":x.created_at.isoformat()} for x in rows]
 
 @app.post("/api/records/bulk-status")
