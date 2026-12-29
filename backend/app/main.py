@@ -143,6 +143,8 @@ def bulk_status(payload: BulkStatus, db: Session = Depends(get_db)):
     rows = [db.get(Record, rid) for rid in payload.record_ids]
     if any(row is None for row in rows):
         raise HTTPException(404, "One or more records were not found")
+    if any(row.archived for row in rows):
+        raise HTTPException(409, "Archived records cannot be included in bulk status updates")
     from .domain import validate_transition
     try:
         for row in rows:
