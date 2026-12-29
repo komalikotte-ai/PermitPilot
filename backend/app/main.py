@@ -87,6 +87,8 @@ def change_status(record_id:int,payload:Transition,db:Session=Depends(get_db)):
 def archive(record_id:int,db:Session=Depends(get_db)):
     row=db.get(Record,record_id)
     if not row: raise HTTPException(404,"Record not found")
+    if row.archived:
+        return {"success":True,"id":record_id,"already_archived":True}
     row.archived=True; row.version+=1
     db.add(Activity(record_id=row.id,action="archived",details=f"Archived {row.code}"))
     db.commit()
