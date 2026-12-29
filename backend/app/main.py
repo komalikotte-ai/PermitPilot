@@ -360,6 +360,7 @@ def update_saved_filter(filter_id:int,payload:SavedFilterCreate,db:Session=Depen
     return {"id":row.id,"name":row.name,"entity_type":row.entity_type,"status":row.status,"query":row.query}
 
 
+@app.get("/api/records/suggestions")
 @app.get("/api/search/suggestions")
 def record_suggestions(q:str=Query(...,min_length=2,max_length=100),limit:int=Query(8,ge=1,le=20),db:Session=Depends(get_db)):
     term=f"%{q.strip()}%"
