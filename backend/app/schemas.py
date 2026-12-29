@@ -1,5 +1,6 @@
 from pydantic import BaseModel, Field, field_validator
 from typing import Optional
+from datetime import date
 
 class RecordCreate(BaseModel):
     entity_type: str = Field(min_length=2, max_length=40)
@@ -12,6 +13,16 @@ class RecordCreate(BaseModel):
     description: str = ""
     due_date: Optional[str] = None
 
+    @field_validator("due_date")
+    @classmethod
+    def validate_due_date(cls, value: Optional[str]) -> Optional[str]:
+        if value is not None:
+            try:
+                date.fromisoformat(value)
+            except ValueError as exc:
+                raise ValueError("due_date must use YYYY-MM-DD format") from exc
+        return value
+
 class RecordUpdate(BaseModel):
     name: Optional[str] = Field(default=None, min_length=2, max_length=180)
     category: Optional[str] = None
@@ -20,6 +31,16 @@ class RecordUpdate(BaseModel):
     priority: Optional[str] = None
     description: Optional[str] = None
     due_date: Optional[str] = None
+
+    @field_validator("due_date")
+    @classmethod
+    def validate_due_date(cls, value: Optional[str]) -> Optional[str]:
+        if value is not None:
+            try:
+                date.fromisoformat(value)
+            except ValueError as exc:
+                raise ValueError("due_date must use YYYY-MM-DD format") from exc
+        return value
 
 class Transition(BaseModel):
     status: str
