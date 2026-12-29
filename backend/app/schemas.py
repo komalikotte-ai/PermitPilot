@@ -2,6 +2,8 @@ from pydantic import BaseModel, Field, field_validator
 from typing import Optional
 from datetime import date
 
+PRIORITIES = {"Low", "Normal", "High", "Critical"}
+
 class RecordCreate(BaseModel):
     entity_type: str = Field(min_length=2, max_length=40)
     code: str = Field(min_length=2, max_length=40)
@@ -23,7 +25,14 @@ class RecordCreate(BaseModel):
                 raise ValueError("due_date must use YYYY-MM-DD format") from exc
         return value
 
-class RecordUpdate(BaseModel):
+    @field_validator("priority")
+    @classmethod
+    def validate_priority(cls, value: str) -> str:
+        if value not in PRIORITIES:
+            raise ValueError(f"priority must be one of: {', '.join(sorted(PRIORITIES))}")
+        return value
+
+class RecordUpdate(BaseModel):(BaseModel):
     name: Optional[str] = Field(default=None, min_length=2, max_length=180)
     category: Optional[str] = None
     owner: Optional[str] = None
@@ -42,7 +51,14 @@ class RecordUpdate(BaseModel):
                 raise ValueError("due_date must use YYYY-MM-DD format") from exc
         return value
 
-class Transition(BaseModel):
+    @field_validator("priority")
+    @classmethod
+    def validate_priority(cls, value: Optional[str]) -> Optional[str]:
+        if value is not None and value not in PRIORITIES:
+            raise ValueError(f"priority must be one of: {', '.join(sorted(PRIORITIES))}")
+        return value
+
+class Transition(BaseModel):(BaseModel):
     status: str
     actor: str = "Demo Operator"
     note: str = ""
