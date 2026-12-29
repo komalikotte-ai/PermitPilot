@@ -244,3 +244,14 @@ def bulk_archive(ids:list[int],db:Session=Depends(get_db)):
     for x in rows:
         if not x.archived: x.archived=True; x.version+=1; db.add(Activity(record_id=x.id,action="archived",details=f"Bulk archived {x.code}"))
     db.commit(); return {"archived":len(rows)}
+
+
+@app.post("/api/records/bulk-restore")
+def bulk_restore(ids:list[int],db:Session=Depends(get_db)):
+    if not ids or len(ids)>100 or len(set(ids))!=len(ids): raise HTTPException(400,"Provide 1-100 unique record IDs")
+    rows=[db.get(Record,x) for x in ids]
+    if any(x is None for x in rows): raise HTTPException(404,"One or more records were not found")
+    changed=0
+    for x in rows:
+        if x.archived: x.archived=False; x.version+=1; changed+=1; db.add(Activity(record_id=x.id,action="restored",details=f"Bulk restored {x.code}"))
+    db.commit(); return {"restored":changed}
