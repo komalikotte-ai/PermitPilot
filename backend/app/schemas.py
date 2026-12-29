@@ -1,5 +1,8 @@
 from pydantic import BaseModel, Field, field_validator
 from typing import Optional
+from datetime import date
+
+PRIORITIES = {"Low", "Normal", "High", "Critical"}
 
 class RecordCreate(BaseModel):
     entity_type: str = Field(min_length=2, max_length=40)
@@ -12,6 +15,39 @@ class RecordCreate(BaseModel):
     description: str = ""
     due_date: Optional[str] = None
 
+    @field_validator("code")
+    @classmethod
+    def normalize_code(cls, value: str) -> str:
+        normalized = value.strip().upper()
+        if len(normalized) < 2:
+            raise ValueError("code must contain at least 2 non-whitespace characters")
+        return normalized
+
+    @field_validator("name")
+    @classmethod
+    def normalize_name(cls, value: str) -> str:
+        normalized = value.strip()
+        if len(normalized) < 2:
+            raise ValueError("name must contain at least 2 non-whitespace characters")
+        return normalized
+
+    @field_validator("due_date")
+    @classmethod
+    def validate_due_date(cls, value: Optional[str]) -> Optional[str]:
+        if value is not None:
+            try:
+                date.fromisoformat(value)
+            except ValueError as exc:
+                raise ValueError("due_date must use YYYY-MM-DD format") from exc
+        return value
+
+    @field_validator("priority")
+    @classmethod
+    def validate_priority(cls, value: str) -> str:
+        if value not in PRIORITIES:
+            raise ValueError(f"priority must be one of: {', '.join(sorted(PRIORITIES))}")
+        return value
+
 class RecordUpdate(BaseModel):
     name: Optional[str] = Field(default=None, min_length=2, max_length=180)
     category: Optional[str] = None
@@ -20,6 +56,23 @@ class RecordUpdate(BaseModel):
     priority: Optional[str] = None
     description: Optional[str] = None
     due_date: Optional[str] = None
+
+    @field_validator("due_date")
+    @classmethod
+    def validate_due_date(cls, value: Optional[str]) -> Optional[str]:
+        if value is not None:
+            try:
+                date.fromisoformat(value)
+            except ValueError as exc:
+                raise ValueError("due_date must use YYYY-MM-DD format") from exc
+        return value
+
+    @field_validator("priority")
+    @classmethod
+    def validate_priority(cls, value: Optional[str]) -> Optional[str]:
+        if value is not None and value not in PRIORITIES:
+            raise ValueError(f"priority must be one of: {', '.join(sorted(PRIORITIES))}")
+        return value
 
 class Transition(BaseModel):
     status: str

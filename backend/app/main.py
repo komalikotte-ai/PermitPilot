@@ -7,7 +7,7 @@ from sqlalchemy.orm import Session
 from .database import Base, engine, get_db
 from .models import Record, Activity, Comment, SavedFilter, Notification
 from .schemas import RecordCreate, RecordUpdate, Transition, CommentCreate, SavedFilterCreate, BulkStatus
-from .domain import ENTITY_TYPES, RULES
+from .domain import ENTITY_TYPES, RULES, STATUSES
 from .services import create_record, update_record, transition, overdue
 from .csv_safety import spreadsheet_safe
 from .seed import seed
@@ -59,6 +59,10 @@ def dashboard(db: Session = Depends(get_db)):
 
 @app.get("/api/records")
 def records(entity_type: str|None=None, status: str|None=None, q: str|None=None, include_archived: bool=False, limit: int=Query(100,ge=1,le=500), offset: int=Query(0,ge=0), db: Session=Depends(get_db)):
+    if entity_type is not None and entity_type not in ENTITY_TYPES:
+        raise HTTPException(400, f"Unsupported entity type: {entity_type}")
+    if status is not None and status not in STATUSES:
+        raise HTTPException(400, f"Unknown status: {status}")
     stmt=select(Record)
     if not include_archived: stmt=stmt.where(Record.archived == False)
     if entity_type: stmt=stmt.where(Record.entity_type==entity_type)
@@ -99,6 +103,8 @@ def change_status(record_id:int,payload:Transition,db:Session=Depends(get_db)):
 def archive(record_id:int,db:Session=Depends(get_db)):
     row=db.get(Record,record_id)
     if not row: raise HTTPException(404,"Record not found")
+    if row.archived:
+        return {"success":True,"id":record_id,"already_archived":True}
     row.archived=True; row.version+=1
     db.add(Activity(record_id=row.id,action="archived",details=f"Archived {row.code}"))
     db.commit()
