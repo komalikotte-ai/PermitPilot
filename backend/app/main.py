@@ -268,3 +268,10 @@ def mark_all_read(db:Session=Depends(get_db)):
 def overdue_records(limit:int=Query(100,ge=1,le=500),db:Session=Depends(get_db)):
     rows=db.scalars(select(Record).where(Record.archived==False).order_by(Record.due_date,Record.id)).all()
     return [serial(x) for x in rows if overdue(x)][:limit]
+
+
+@app.get("/api/reports/by-owner")
+def by_owner(db:Session=Depends(get_db)):
+    rows=db.scalars(select(Record).where(Record.archived==False)).all(); counts={}
+    for x in rows: counts[x.owner]=counts.get(x.owner,0)+1
+    return [{"owner":k,"count":counts[k]} for k in sorted(counts,key=str.casefold)]
