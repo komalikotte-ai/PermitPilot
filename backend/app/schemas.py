@@ -1,4 +1,4 @@
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 from typing import Optional
 
 class RecordCreate(BaseModel):
@@ -30,6 +30,13 @@ class Transition(BaseModel):
 class CommentCreate(BaseModel):
     author: str = "Demo Operator"
     body: str = Field(min_length=1, max_length=4000)
+
+    @field_validator("body")
+    @classmethod
+    def body_must_not_be_blank(cls, value: str) -> str:
+        if not value.strip():
+            raise ValueError("Comment body must contain non-whitespace characters")
+        return value
 
 class SavedFilterCreate(BaseModel):
     name: str = Field(min_length=2, max_length=120)
