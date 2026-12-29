@@ -222,8 +222,11 @@ async def import_csv(file: UploadFile = File(...), db: Session = Depends(get_db)
         required = {"entity_type","code","name"}
         if not reader.fieldnames or not required.issubset(set(reader.fieldnames)):
             raise ValueError("CSV must contain entity_type, code and name columns")
+        items = list(reader)
+        if len(items) > 1000:
+            raise HTTPException(413, "CSV import cannot contain more than 1,000 data rows")
         created, errors = 0, []
-        for line, item in enumerate(reader, start=2):
+        for line, item in enumerate(items, start=2):
             try:
                 payload = RecordCreate(**{key:item.get(key) or default for key,default in {
                     "entity_type":"","code":"","name":"","category":"General","owner":"Unassigned",
