@@ -358,3 +358,10 @@ def update_saved_filter(filter_id:int,payload:SavedFilterCreate,db:Session=Depen
     for k,v in payload.model_dump().items(): setattr(row,k,v)
     db.commit(); db.refresh(row)
     return {"id":row.id,"name":row.name,"entity_type":row.entity_type,"status":row.status,"query":row.query}
+
+
+@app.get("/api/records/suggestions")
+def record_suggestions(q:str=Query(...,min_length=2,max_length=100),limit:int=Query(8,ge=1,le=20),db:Session=Depends(get_db)):
+    term=f"%{q.strip()}%"
+    rows=db.scalars(select(Record).where(Record.archived==False,or_(Record.name.ilike(term),Record.code.ilike(term))).order_by(Record.name).limit(limit)).all()
+    return [{"id":x.id,"code":x.code,"name":x.name,"entity_type":x.entity_type} for x in rows]
