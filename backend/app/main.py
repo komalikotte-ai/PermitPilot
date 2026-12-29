@@ -345,3 +345,14 @@ def edit_comment(record_id:int,comment_id:int,payload:CommentCreate,db:Session=D
     row.author=payload.author.strip(); row.body=payload.body.strip()
     db.add(Activity(record_id=record_id,actor=row.author,action="comment_updated",details=f"Updated comment {comment_id}")); db.commit(); db.refresh(row)
     return {"id":row.id,"record_id":row.record_id,"author":row.author,"body":row.body,"created_at":row.created_at.isoformat()}
+
+
+@app.put("/api/saved-filters/{filter_id}")
+def update_saved_filter(filter_id:int,payload:SavedFilterCreate,db:Session=Depends(get_db)):
+    row=db.get(SavedFilter,filter_id)
+    if not row: raise HTTPException(404,"Saved filter not found")
+    duplicate=db.scalar(select(SavedFilter).where(SavedFilter.name==payload.name,SavedFilter.id!=filter_id))
+    if duplicate: raise HTTPException(400,"A filter with this name already exists")
+    for k,v in payload.model_dump().items(): setattr(row,k,v)
+    db.commit(); db.refresh(row)
+    return {"id":row.id,"name":row.name,"entity_type":row.entity_type,"status":row.status,"query":row.query}
