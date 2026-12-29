@@ -285,3 +285,11 @@ def by_category(db:Session=Depends(get_db)):
     rows=db.scalars(select(Record).where(Record.archived==False)).all(); counts={}
     for x in rows: counts[x.category]=counts.get(x.category,0)+1
     return [{"category":k,"count":counts[k]} for k in sorted(counts,key=str.casefold)]
+
+
+@app.get("/api/reports/priority-report")
+@app.get("/api/reports/by-priority")
+def by_priority(db:Session=Depends(get_db)):
+    rows=db.scalars(select(Record).where(Record.archived==False)).all(); counts={}
+    for x in rows: counts[x.priority]=counts.get(x.priority,0)+1
+    return [{"priority":k,"count":counts[k]} for k in sorted(counts)]
