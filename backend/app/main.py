@@ -318,3 +318,13 @@ def import_template():
     out=io.StringIO(); writer=csv.writer(out)
     writer.writerow(["entity_type","code","name","category","owner","status","priority","description","due_date"])
     return StreamingResponse(iter([out.getvalue()]),media_type="text/csv",headers={"Content-Disposition":"attachment; filename=permitpilot-import-template.csv"})
+
+
+@app.post("/api/records/{record_id}/duplicate",status_code=201)
+def duplicate_record(record_id:int,code:str=Query(...,min_length=2,max_length=40),db:Session=Depends(get_db)):
+    row=db.get(Record,record_id)
+    if not row: raise HTTPException(404,"Record not found")
+    if row.archived: raise HTTPException(409,"Archived records cannot be duplicated")
+    payload=RecordCreate(entity_type=row.entity_type,code=code.strip(),name=f"{row.name} (copy)",category=row.category,owner=row.owner,status="Open",priority=row.priority,description=row.description,due_date=row.due_date)
+    try: return serial(create_record(db,payload))
+    except ValueError as exc: raise HTTPException(400,str(exc))
