@@ -376,3 +376,10 @@ def database_diagnostics(db:Session=Depends(get_db)):
         return {"status":"ok","database":"connected","record_count":total}
     except Exception:
         db.rollback(); raise HTTPException(503,"Database health check failed")
+
+
+@app.get("/api/notifications/unread-count")
+def unread_notification_count(db:Session=Depends(get_db)):
+    from sqlalchemy import func
+    count=db.scalar(select(func.count()).select_from(Notification).where(Notification.read==False)) or 0
+    return {"unread":count}
