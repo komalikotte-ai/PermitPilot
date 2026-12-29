@@ -86,13 +86,13 @@ def change_status(record_id:int,payload:Transition,db:Session=Depends(get_db)):
     except ValueError as exc: raise HTTPException(409,str(exc))
 
 @app.post("/api/records/{record_id}/archive")
-def archive(record_id:int,db:Session=Depends(get_db)):
+def archive(record_id:int,actor:str=Query("Demo Operator",min_length=1,max_length=120),db:Session=Depends(get_db)):
     row=db.get(Record,record_id)
     if not row: raise HTTPException(404,"Record not found")
     if row.archived:
         return {"success":True,"id":record_id,"already_archived":True}
     row.archived=True; row.version+=1
-    db.add(Activity(record_id=row.id,action="archived",details=f"Archived {row.code}"))
+    db.add(Activity(record_id=row.id,actor=actor.strip(),action="archived",details=f"Archived {row.code}"))
     db.commit()
     return {"success":True,"id":record_id}
 
