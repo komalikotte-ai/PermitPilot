@@ -15,6 +15,22 @@ class RecordCreate(BaseModel):
     description: str = ""
     due_date: Optional[str] = None
 
+    @field_validator("code")
+    @classmethod
+    def normalize_code(cls, value: str) -> str:
+        normalized = value.strip().upper()
+        if len(normalized) < 2:
+            raise ValueError("code must contain at least 2 non-whitespace characters")
+        return normalized
+
+    @field_validator("name")
+    @classmethod
+    def normalize_name(cls, value: str) -> str:
+        normalized = value.strip()
+        if len(normalized) < 2:
+            raise ValueError("name must contain at least 2 non-whitespace characters")
+        return normalized
+
     @field_validator("due_date")
     @classmethod
     def validate_due_date(cls, value: Optional[str]) -> Optional[str]:
