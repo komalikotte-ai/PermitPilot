@@ -234,3 +234,46 @@ def restore_record(record_id:int,db:Session=Depends(get_db)):
         row.archived=False; row.version+=1
         db.add(Activity(record_id=row.id,action="restored",details=f"Restored {row.code}")); db.commit()
     return {"success":True,"changed":changed,"id":record_id}
+
+
+@app.post("/api/records/bulk-archive")
+def bulk_archive(ids:list[int],db:Session=Depends(get_db)):
+    if not ids or len(ids)>100 or len(set(ids))!=len(ids): raise HTTPException(400,"Provide 1-100 unique record IDs")
+    rows=[db.get(Record,x) for x in ids]
+    if any(x is None for x in rows): raise HTTPException(404,"One or more records were not found")
+    for x in rows:
+        if not x.archived: x.archived=True; x.version+=1; db.add(Activity(record_id=x.id,action="archived",details=f"Bulk archived {x.code}"))
+    db.commit(); return {"archived":len(rows)}
+
+
+@app.post("/api/records/bulk-restore")
+def bulk_restore(ids:list[int],db:Session=Depends(get_db)):
+    if not ids or len(ids)>100 or len(set(ids))!=len(ids): raise HTTPException(400,"Provide 1-100 unique record IDs")
+    rows=[db.get(Record,x) for x in ids]
+    if any(x is None for x in rows): raise HTTPException(404,"One or more records were not found")
+    changed=0
+    for x in rows:
+        if x.archived: x.archived=False; x.version+=1; changed+=1; db.add(Activity(record_id=x.id,action="restored",details=f"Bulk restored {x.code}"))
+    db.commit(); return {"restored":changed}
+
+
+@app.post("/api/notifications/read-all")
+def mark_all_read(db:Session=Depends(get_db)):
+    rows=db.scalars(select(Notification).where(Notification.read==False)).all()
+    for row in rows: row.read=True
+    db.commit(); return {"updated":len(rows)}
+
+
+@app.get("/api/records/overdue")
+@app.get("/api/queues/overdue")
+def overdue_records(limit:int=Query(100,ge=1,le=500),db:Session=Depends(get_db)):
+    rows=db.scalars(select(Record).where(Record.archived==False).order_by(Record.due_date,Record.id)).all()
+    return [serial(x) for x in rows if overdue(x)][:limit]
+
+
+@app.get("/api/reports/owner-report")
+@app.get("/api/reports/by-owner")
+def by_owner(db:Session=Depends(get_db)):
+    rows=db.scalars(select(Record).where(Record.archived==False)).all(); counts={}
+    for x in rows: counts[x.owner]=counts.get(x.owner,0)+1
+    return [{"owner":k,"count":counts[k]} for k in sorted(counts,key=str.casefold)]
