@@ -289,3 +289,10 @@ def by_priority(db:Session=Depends(get_db)):
     rows=db.scalars(select(Record).where(Record.archived==False)).all(); counts={}
     for x in rows: counts[x.priority]=counts.get(x.priority,0)+1
     return [{"priority":k,"count":counts[k]} for k in sorted(counts)]
+
+
+@app.get("/api/reports/by-status")
+def by_status(db:Session=Depends(get_db)):
+    rows=db.scalars(select(Record).where(Record.archived==False)).all(); counts={}
+    for x in rows: counts[x.status]=counts.get(x.status,0)+1
+    return [{"status":k,"count":counts[k]} for k in sorted(counts)]
