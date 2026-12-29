@@ -336,3 +336,12 @@ def delete_comment(record_id:int,comment_id:int,db:Session=Depends(get_db)):
     if not row or row.record_id!=record_id: raise HTTPException(404,"Comment not found")
     db.delete(row); db.add(Activity(record_id=record_id,action="comment_deleted",details=f"Deleted comment {comment_id}")); db.commit()
     return {"success":True,"id":comment_id}
+
+
+@app.put("/api/records/{record_id}/comments/{comment_id}")
+def edit_comment(record_id:int,comment_id:int,payload:CommentCreate,db:Session=Depends(get_db)):
+    row=db.get(Comment,comment_id)
+    if not row or row.record_id!=record_id: raise HTTPException(404,"Comment not found")
+    row.author=payload.author.strip(); row.body=payload.body.strip()
+    db.add(Activity(record_id=record_id,actor=row.author,action="comment_updated",details=f"Updated comment {comment_id}")); db.commit(); db.refresh(row)
+    return {"id":row.id,"record_id":row.record_id,"author":row.author,"body":row.body,"created_at":row.created_at.isoformat()}
