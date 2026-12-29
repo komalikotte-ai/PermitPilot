@@ -303,3 +303,11 @@ def by_entity_type(db:Session=Depends(get_db)):
     rows=db.scalars(select(Record).where(Record.archived==False)).all(); counts={}
     for x in rows: counts[x.entity_type]=counts.get(x.entity_type,0)+1
     return [{"entity_type":k,"count":counts[k]} for k in sorted(counts)]
+
+
+@app.get("/api/reports/export.json")
+def export_json(include_archived:bool=False,db:Session=Depends(get_db)):
+    stmt=select(Record)
+    if not include_archived: stmt=stmt.where(Record.archived==False)
+    rows=db.scalars(stmt.order_by(Record.id)).all()
+    return {"count":len(rows),"records":[serial(x) for x in rows]}
