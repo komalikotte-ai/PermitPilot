@@ -372,3 +372,14 @@ def record_suggestions(q:str=Query(...,min_length=2,max_length=100),limit:int=Qu
     term=f"%{q.strip()}%"
     rows=db.scalars(select(Record).where(Record.archived==False,or_(Record.name.ilike(term),Record.code.ilike(term))).order_by(Record.name).limit(limit)).all()
     return [{"id":x.id,"code":x.code,"name":x.name,"entity_type":x.entity_type} for x in rows]
+
+
+@app.get("/api/health/database")
+def database_diagnostics(db:Session=Depends(get_db)):
+    try:
+        db.execute(select(1)).scalar_one()
+        from sqlalchemy import func
+        total=db.scalar(select(func.count()).select_from(Record)) or 0
+        return {"status":"ok","database":"connected","record_count":total}
+    except Exception:
+        db.rollback(); raise HTTPException(503,"Database health check failed")
