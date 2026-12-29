@@ -110,10 +110,10 @@ def export_csv(db:Session=Depends(get_db)):
 
 
 @app.get("/api/records/{record_id}/comments")
-def list_comments(record_id: int, db: Session = Depends(get_db)):
+def list_comments(record_id: int, limit: int = Query(50, ge=1, le=200), offset: int = Query(0, ge=0), db: Session = Depends(get_db)):
     if not db.get(Record, record_id):
         raise HTTPException(404, "Record not found")
-    rows = db.scalars(select(Comment).where(Comment.record_id == record_id).order_by(Comment.created_at)).all()
+    rows = db.scalars(select(Comment).where(Comment.record_id == record_id).order_by(Comment.created_at, Comment.id).limit(limit).offset(offset)).all()
     return [{"id":x.id,"record_id":x.record_id,"author":x.author,"body":x.body,"created_at":x.created_at.isoformat()} for x in rows]
 
 @app.post("/api/records/{record_id}/comments", status_code=201)
