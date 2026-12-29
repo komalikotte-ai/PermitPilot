@@ -54,7 +54,7 @@ def records(entity_type: str|None=None, status: str|None=None, q: str|None=None,
     if q:
         term=f"%{q.strip()}%"
         stmt=stmt.where(or_(Record.name.ilike(term),Record.code.ilike(term),Record.owner.ilike(term),Record.description.ilike(term)))
-    return [serial(r) for r in db.scalars(stmt.order_by(desc(Record.updated_at)).limit(limit).offset(offset)).all()]
+    return [serial(r) for r in db.scalars(stmt.order_by(desc(Record.updated_at), desc(Record.id)).limit(limit).offset(offset)).all()]
 
 @app.post("/api/records",status_code=201)
 def add_record(payload: RecordCreate, db: Session=Depends(get_db)):
