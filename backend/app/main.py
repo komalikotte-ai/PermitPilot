@@ -266,7 +266,7 @@ def mark_all_read(db:Session=Depends(get_db)):
     db.commit(); return {"updated":len(rows)}
 
 
-@app.get("/api/records/overdue")
+@app.get("/api/queues/overdue")
 def overdue_records(limit:int=Query(100,ge=1,le=500),db:Session=Depends(get_db)):
     rows=db.scalars(select(Record).where(Record.archived==False).order_by(Record.due_date,Record.id)).all()
     return [serial(x) for x in rows if overdue(x)][:limit]
@@ -360,7 +360,7 @@ def update_saved_filter(filter_id:int,payload:SavedFilterCreate,db:Session=Depen
     return {"id":row.id,"name":row.name,"entity_type":row.entity_type,"status":row.status,"query":row.query}
 
 
-@app.get("/api/records/suggestions")
+@app.get("/api/search/suggestions")
 def record_suggestions(q:str=Query(...,min_length=2,max_length=100),limit:int=Query(8,ge=1,le=20),db:Session=Depends(get_db)):
     term=f"%{q.strip()}%"
     rows=db.scalars(select(Record).where(Record.archived==False,or_(Record.name.ilike(term),Record.code.ilike(term))).order_by(Record.name).limit(limit)).all()
