@@ -264,6 +264,7 @@ def mark_all_read(db:Session=Depends(get_db)):
     db.commit(); return {"updated":len(rows)}
 
 
+@app.get("/api/records/overdue")
 @app.get("/api/queues/overdue")
 def overdue_records(limit:int=Query(100,ge=1,le=500),db:Session=Depends(get_db)):
     rows=db.scalars(select(Record).where(Record.archived==False).order_by(Record.due_date,Record.id)).all()
