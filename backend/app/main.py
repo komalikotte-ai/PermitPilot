@@ -83,7 +83,10 @@ def get_record(record_id:int,db:Session=Depends(get_db)):
 def edit_record(record_id:int,payload:RecordUpdate,db:Session=Depends(get_db)):
     row=db.get(Record,record_id)
     if not row: raise HTTPException(404,"Record not found")
-    return serial(update_record(db,row,payload))
+    try:
+        return serial(update_record(db,row,payload))
+    except ValueError as exc:
+        raise HTTPException(409, str(exc))
 
 @app.post("/api/records/{record_id}/transition")
 def change_status(record_id:int,payload:Transition,db:Session=Depends(get_db)):
