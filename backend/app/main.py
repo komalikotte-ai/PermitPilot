@@ -291,6 +291,7 @@ def by_priority(db:Session=Depends(get_db)):
     return [{"priority":k,"count":counts[k]} for k in sorted(counts)]
 
 
+@app.get("/api/reports/status-report")
 @app.get("/api/reports/by-status")
 def by_status(db:Session=Depends(get_db)):
     rows=db.scalars(select(Record).where(Record.archived==False)).all(); counts={}
