@@ -221,7 +221,9 @@ async def import_csv(file: UploadFile = File(...), db: Session = Depends(get_db)
         reader = csv.DictReader(io.StringIO(text))
         required = {"entity_type","code","name"}
         if not reader.fieldnames or not required.issubset(set(reader.fieldnames)):
-            raise ValueError("CSV must contain entity_type, code and name columns")
+            raise HTTPException(400, "CSV must contain entity_type, code and name columns")
+        if len(reader.fieldnames) != len(set(reader.fieldnames)):
+            raise HTTPException(400, "CSV contains duplicate column names")
         items = list(reader)
         if len(items) > 1000:
             raise HTTPException(413, "CSV import cannot contain more than 1,000 data rows")
