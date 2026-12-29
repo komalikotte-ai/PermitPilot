@@ -275,3 +275,10 @@ def by_owner(db:Session=Depends(get_db)):
     rows=db.scalars(select(Record).where(Record.archived==False)).all(); counts={}
     for x in rows: counts[x.owner]=counts.get(x.owner,0)+1
     return [{"owner":k,"count":counts[k]} for k in sorted(counts,key=str.casefold)]
+
+
+@app.get("/api/reports/by-category")
+def by_category(db:Session=Depends(get_db)):
+    rows=db.scalars(select(Record).where(Record.archived==False)).all(); counts={}
+    for x in rows: counts[x.category]=counts.get(x.category,0)+1
+    return [{"category":k,"count":counts[k]} for k in sorted(counts,key=str.casefold)]
