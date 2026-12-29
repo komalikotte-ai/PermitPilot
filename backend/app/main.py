@@ -9,6 +9,7 @@ from .models import Record, Activity, Comment, SavedFilter, Notification
 from .schemas import RecordCreate, RecordUpdate, Transition, CommentCreate, SavedFilterCreate, BulkStatus
 from .domain import ENTITY_TYPES, RULES
 from .services import create_record, update_record, transition, overdue
+from .csv_safety import spreadsheet_safe
 from .seed import seed
 
 app = FastAPI(title="PermitPilot API", version="1.0.0", description="Permit lifecycle management for construction and public events.")
@@ -94,7 +95,7 @@ def export_csv(db:Session=Depends(get_db)):
     rows=db.scalars(select(Record).where(Record.archived==False).order_by(Record.id)).all()
     out=io.StringIO(); writer=csv.writer(out)
     writer.writerow(["id","entity_type","code","name","category","owner","status","priority","due_date","description"])
-    for r in rows: writer.writerow([r.id,r.entity_type,r.code,r.name,r.category,r.owner,r.status,r.priority,r.due_date,r.description])
+    for r in rows: writer.writerow([r.id, *(spreadsheet_safe(value) for value in [r.entity_type,r.code,r.name,r.category,r.owner,r.status,r.priority,r.due_date,r.description])])
     out.seek(0)
     return StreamingResponse(iter([out.getvalue()]),media_type="text/csv",headers={"Content-Disposition":"attachment; filename=permitpilot-report.csv"})
 
