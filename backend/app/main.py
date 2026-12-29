@@ -255,3 +255,10 @@ def bulk_restore(ids:list[int],db:Session=Depends(get_db)):
     for x in rows:
         if x.archived: x.archived=False; x.version+=1; changed+=1; db.add(Activity(record_id=x.id,action="restored",details=f"Bulk restored {x.code}"))
     db.commit(); return {"restored":changed}
+
+
+@app.post("/api/notifications/read-all")
+def mark_all_read(db:Session=Depends(get_db)):
+    rows=db.scalars(select(Notification).where(Notification.read==False)).all()
+    for row in rows: row.read=True
+    db.commit(); return {"updated":len(rows)}
