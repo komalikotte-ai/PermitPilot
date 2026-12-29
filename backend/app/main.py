@@ -71,6 +71,7 @@ def get_record(record_id:int,db:Session=Depends(get_db)):
 def edit_record(record_id:int,payload:RecordUpdate,db:Session=Depends(get_db)):
     row=db.get(Record,record_id)
     if not row: raise HTTPException(404,"Record not found")
+    if row.archived: raise HTTPException(409,"Archived records cannot be updated")
     try:
         return serial(update_record(db,row,payload))
     except ValueError as exc:
@@ -80,6 +81,7 @@ def edit_record(record_id:int,payload:RecordUpdate,db:Session=Depends(get_db)):
 def change_status(record_id:int,payload:Transition,db:Session=Depends(get_db)):
     row=db.get(Record,record_id)
     if not row: raise HTTPException(404,"Record not found")
+    if row.archived: raise HTTPException(409,"Archived records cannot change workflow status")
     try: return serial(transition(db,row,payload.status,payload.actor,payload.note))
     except ValueError as exc: raise HTTPException(409,str(exc))
 
