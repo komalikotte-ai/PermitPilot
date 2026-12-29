@@ -13,6 +13,22 @@ from .csv_safety import spreadsheet_safe
 from .seed import seed
 
 app = FastAPI(title="PermitPilot API", version="1.0.0", description="Permit lifecycle management for construction and public events.")
+
+# Feature routers are discovered by filename so independent feature modules can
+# be added without repeatedly editing this central application file.
+from importlib import import_module
+from pathlib import Path
+
+_router_dir = Path(__file__).with_name("routers")
+if _router_dir.exists():
+    for _module_path in sorted(_router_dir.glob("*.py")):
+        if _module_path.name.startswith("_"):
+            continue
+        _module = import_module(f".routers.{_module_path.stem}", package=__package__)
+        _router = getattr(_module, "router", None)
+        if _router is not None:
+            app.include_router(_router)
+
 app.add_middleware(CORSMiddleware, allow_origins=["http://localhost:5173","http://127.0.0.1:5173","http://localhost:5174","http://127.0.0.1:5174"], allow_methods=["*"], allow_headers=["*"])
 
 @app.on_event("startup")
