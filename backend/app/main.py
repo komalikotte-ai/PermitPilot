@@ -223,3 +223,14 @@ async def import_csv(file: UploadFile = File(...), db: Session = Depends(get_db)
     except UnicodeDecodeError:
         raise HTTPException(400, "CSV must be UTF-8 encoded")
 
+
+
+@app.post("/api/records/{record_id}/restore")
+def restore_record(record_id:int,db:Session=Depends(get_db)):
+    row=db.get(Record,record_id)
+    if not row: raise HTTPException(404,"Record not found")
+    changed=row.archived
+    if changed:
+        row.archived=False; row.version+=1
+        db.add(Activity(record_id=row.id,action="restored",details=f"Restored {row.code}")); db.commit()
+    return {"success":True,"changed":changed,"id":record_id}
