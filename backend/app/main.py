@@ -182,11 +182,11 @@ def delete_saved_filter(filter_id: int, db: Session = Depends(get_db)):
     return {"success":True}
 
 @app.get("/api/notifications")
-def list_notifications(unread_only: bool = False, db: Session = Depends(get_db)):
+def list_notifications(unread_only: bool = False, limit: int = Query(50, ge=1, le=200), offset: int = Query(0, ge=0), db: Session = Depends(get_db)):
     stmt = select(Notification)
     if unread_only:
         stmt = stmt.where(Notification.read == False)
-    rows = db.scalars(stmt.order_by(desc(Notification.created_at)).limit(100)).all()
+    rows = db.scalars(stmt.order_by(desc(Notification.created_at), desc(Notification.id)).limit(limit).offset(offset)).all()
     return [{"id":x.id,"title":x.title,"message":x.message,"read":x.read,"created_at":x.created_at.isoformat()} for x in rows]
 
 @app.post("/api/notifications/{notification_id}/read")
