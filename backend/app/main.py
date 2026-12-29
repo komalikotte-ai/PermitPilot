@@ -2,7 +2,7 @@ import csv, io
 from fastapi import FastAPI, Depends, HTTPException, Query, UploadFile, File
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import StreamingResponse
-from sqlalchemy import select, or_, desc
+from sqlalchemy import select, or_, desc, text
 from sqlalchemy.orm import Session
 from .database import Base, engine, get_db
 from .models import Record, Activity, Comment, SavedFilter, Notification
@@ -26,6 +26,12 @@ def serial(row):
 @app.get("/api/health")
 def health():
     return {"status":"ok","service":"permitpilot","version":"1.0.0"}
+
+@app.get("/api/health/ready")
+def readiness(db: Session = Depends(get_db)):
+    db.execute(text("SELECT 1"))
+    return {"status": "ready", "database": "connected"}
+
 
 @app.get("/api/meta")
 def meta():
