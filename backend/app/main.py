@@ -296,3 +296,10 @@ def by_status(db:Session=Depends(get_db)):
     rows=db.scalars(select(Record).where(Record.archived==False)).all(); counts={}
     for x in rows: counts[x.status]=counts.get(x.status,0)+1
     return [{"status":k,"count":counts[k]} for k in sorted(counts)]
+
+
+@app.get("/api/reports/by-entity-type")
+def by_entity_type(db:Session=Depends(get_db)):
+    rows=db.scalars(select(Record).where(Record.archived==False)).all(); counts={}
+    for x in rows: counts[x.entity_type]=counts.get(x.entity_type,0)+1
+    return [{"entity_type":k,"count":counts[k]} for k in sorted(counts)]
