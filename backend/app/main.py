@@ -277,6 +277,7 @@ def by_owner(db:Session=Depends(get_db)):
     return [{"owner":k,"count":counts[k]} for k in sorted(counts,key=str.casefold)]
 
 
+@app.get("/api/reports/category-report")
 @app.get("/api/reports/by-category")
 def by_category(db:Session=Depends(get_db)):
     rows=db.scalars(select(Record).where(Record.archived==False)).all(); counts={}
