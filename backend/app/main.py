@@ -328,3 +328,11 @@ def duplicate_record(record_id:int,code:str=Query(...,min_length=2,max_length=40
     payload=RecordCreate(entity_type=row.entity_type,code=code.strip(),name=f"{row.name} (copy)",category=row.category,owner=row.owner,status="Open",priority=row.priority,description=row.description,due_date=row.due_date)
     try: return serial(create_record(db,payload))
     except ValueError as exc: raise HTTPException(400,str(exc))
+
+
+@app.delete("/api/records/{record_id}/comments/{comment_id}")
+def delete_comment(record_id:int,comment_id:int,db:Session=Depends(get_db)):
+    row=db.get(Comment,comment_id)
+    if not row or row.record_id!=record_id: raise HTTPException(404,"Comment not found")
+    db.delete(row); db.add(Activity(record_id=record_id,action="comment_deleted",details=f"Deleted comment {comment_id}")); db.commit()
+    return {"success":True,"id":comment_id}
