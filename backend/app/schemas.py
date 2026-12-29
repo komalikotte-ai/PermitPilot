@@ -32,7 +32,7 @@ class RecordCreate(BaseModel):
             raise ValueError(f"priority must be one of: {', '.join(sorted(PRIORITIES))}")
         return value
 
-class RecordUpdate(BaseModel):(BaseModel):
+class RecordUpdate(BaseModel):
     name: Optional[str] = Field(default=None, min_length=2, max_length=180)
     category: Optional[str] = None
     owner: Optional[str] = None
@@ -58,7 +58,7 @@ class RecordUpdate(BaseModel):(BaseModel):
             raise ValueError(f"priority must be one of: {', '.join(sorted(PRIORITIES))}")
         return value
 
-class Transition(BaseModel):(BaseModel):
+class Transition(BaseModel):
     status: str
     actor: str = "Demo Operator"
     note: str = ""
