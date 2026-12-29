@@ -311,3 +311,10 @@ def export_json(include_archived:bool=False,db:Session=Depends(get_db)):
     if not include_archived: stmt=stmt.where(Record.archived==False)
     rows=db.scalars(stmt.order_by(Record.id)).all()
     return {"count":len(rows),"records":[serial(x) for x in rows]}
+
+
+@app.get("/api/reports/import-template.csv")
+def import_template():
+    out=io.StringIO(); writer=csv.writer(out)
+    writer.writerow(["entity_type","code","name","category","owner","status","priority","description","due_date"])
+    return StreamingResponse(iter([out.getvalue()]),media_type="text/csv",headers={"Content-Disposition":"attachment; filename=permitpilot-import-template.csv"})
