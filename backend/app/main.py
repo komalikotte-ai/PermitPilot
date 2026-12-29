@@ -162,8 +162,10 @@ def list_saved_filters(db: Session = Depends(get_db)):
 
 @app.post("/api/saved-filters", status_code=201)
 def create_saved_filter(payload: SavedFilterCreate, db: Session = Depends(get_db)):
-    if db.scalar(select(SavedFilter).where(SavedFilter.name == payload.name)):
+    from sqlalchemy import func
+    if db.scalar(select(SavedFilter).where(func.lower(SavedFilter.name) == payload.name.strip().lower())):
         raise HTTPException(400, "A filter with this name already exists")
+    payload.name = payload.name.strip()
     row = SavedFilter(**payload.model_dump())
     db.add(row)
     db.commit()
