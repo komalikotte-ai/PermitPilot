@@ -1,6 +1,7 @@
 from pydantic import BaseModel, Field, field_validator
 from typing import Optional
 from datetime import date
+from .domain import ENTITY_TYPES, STATUSES
 
 PRIORITIES = {"Low", "Normal", "High", "Critical"}
 
@@ -96,6 +97,20 @@ class SavedFilterCreate(BaseModel):
     entity_type: Optional[str] = None
     status: Optional[str] = None
     query: Optional[str] = None
+
+    @field_validator("entity_type")
+    @classmethod
+    def validate_entity_type(cls, value: Optional[str]) -> Optional[str]:
+        if value is not None and value not in ENTITY_TYPES:
+            raise ValueError(f"Unsupported entity type: {value}")
+        return value
+
+    @field_validator("status")
+    @classmethod
+    def validate_status(cls, value: Optional[str]) -> Optional[str]:
+        if value is not None and value not in STATUSES:
+            raise ValueError(f"Unknown status: {value}")
+        return value
 
 class BulkStatus(BaseModel):
     record_ids: list[int] = Field(min_length=1, max_length=100)
